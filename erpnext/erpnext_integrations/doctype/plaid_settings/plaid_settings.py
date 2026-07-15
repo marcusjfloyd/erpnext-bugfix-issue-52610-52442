@@ -104,8 +104,11 @@ def add_bank_accounts(response: str | dict, bank: str | dict, company: str):
 		if not acc_subtype:
 			add_account_subtype(account["subtype"])
 
-		bank_account_name = "{} - {}".format(account["name"], bank["bank_name"])
-		existing_bank_account = frappe.db.exists("Bank Account", bank_account_name)
+		bank_account_name = "{} {} x{}".format(response["institution"]["name"], account["subtype"], account["mask"])
+		existing_bank_account = frappe.db.exists(
+			"Bank Account",
+			{"account_name": bank_account_name}
+		)
 
 		if not existing_bank_account:
 			try:
@@ -114,7 +117,7 @@ def add_bank_accounts(response: str | dict, bank: str | dict, company: str):
 				gl_account = frappe.get_doc(
 					{
 						"doctype": "Account",
-						"account_name": account["name"] + " - " + response["institution"]["name"],
+						"account_name": bank_account_name,
 						"parent_account": parent_gl_account[0].name,
 						"account_type": "Bank",
 						"company": company,
@@ -127,7 +130,7 @@ def add_bank_accounts(response: str | dict, bank: str | dict, company: str):
 						"doctype": "Bank Account",
 						"bank": bank["bank_name"],
 						"account": gl_account.name,
-						"account_name": account["name"],
+						"account_name": bank_account_name,
 						"account_type": account.get("type", ""),
 						"account_subtype": account.get("subtype", ""),
 						"mask": account.get("mask", ""),
@@ -161,7 +164,7 @@ def add_bank_accounts(response: str | dict, bank: str | dict, company: str):
 				existing_account.update(
 					{
 						"bank": bank["bank_name"],
-						"account_name": account["name"],
+						"account_name": bank_account_name,
 						"account_type": account.get("type", ""),
 						"account_subtype": account.get("subtype", ""),
 						"mask": account.get("mask", ""),
@@ -367,5 +370,5 @@ def update_bank_account_ids(response: str | dict):
 	data = frappe.parse_json(response)
 	institution_name = data["institution"]["name"]
 	bank = frappe.get_doc("Bank", institution_name).as_dict()
-	bank_account_name = f"{data['account']['name']} - {institution_name}"
+	bank_account_name = f'{institution_name} {data["account"]["subtype"]} x{data["account"]["mask"]'
 	return add_bank_accounts(response, bank, get_company(bank_account_name))
